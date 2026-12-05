@@ -1,0 +1,12 @@
+name "loader"
+
+dependency "numem" path="../../numem"
+dependency "nurt" path="../../nurt"
+
+importPaths "src/" "../include/"
+sourcePaths "src/"
+
+sourceFiles "src/iniparser.c" "src/dictionary.c"
+
+targetType "dynamicLibrary"
+targetName "niobium"

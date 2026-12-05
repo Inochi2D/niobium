@@ -4,45 +4,25 @@ authors "Luna Nielsen"
 copyright "Copyright © 2025, Inochi2D Project"
 license "BSL-1.0"
 
-buildRequirements "allowWarnings"
+// Buildable backends.
+subPackage "backends/metal/"
+subPackage "backends/vulkan/"
 
-subPackage "modules/metal"
-subPackage "modules/vulkan"
-subPackage "modules/nir"
-subPackage "tools/dlslc"
-
-dependency "niobium:nir" version="*"
-dependency "numem" version=">=1.6.13"
-dependency "nulib" version=">=0.4.8"
-dependency "nulib:threading" version="*"
-
-targetName "niobium"
 targetPath "out/"
+importPaths "include/"
+sourcePaths "include/"
 
-configuration "metal-static" {
-    platforms "osx" "ios" "tvos" "watchos" "visionos"
-    targetType "staticLibrary"
+configuration "sdk" {
+	targetType "sourceLibrary"
 
-    dependency ":metal" version="*"
+	preBuildCommands "rdmd $NIOBIUM_PACKAGE_DIR/dist/build_loader.d $NIOBIUM_PACKAGE_DIR/loader $NIOBIUM_PACKAGE_DIR/out/"
+	preBuildCommands "rdmd $NIOBIUM_PACKAGE_DIR/dist/build_backends.d $NIOBIUM_PACKAGE_DIR/backends $NIOBIUM_PACKAGE_DIR/out/"
+
+	copyFiles "out/*"
+	dflags "-L-L$NIOBIUM_PACKAGE_DIR/out/"
+	libs "niobium"
 }
 
-configuration "metal-dynamic" {
-    platforms "osx" "ios" "tvos" "watchos" "visionos"
-    targetType "dynamicLibrary"
-
-    dependency ":metal" version="*"
-    dependency "nurt" path="../nurt"
-}
-
-configuration "vulkan" {
-    targetType "staticLibrary"
-    
-    dependency ":vulkan" version="*"
-}
-
-configuration "vulkan-dynamic" {
-    targetType "dynamicLibrary"
-
-    dependency ":vulkan" version="*"
-    dependency "nurt" path="../nurt"
+configuration "include" {
+	targetType "sourceLibrary"
 }
