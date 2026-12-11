@@ -11,6 +11,8 @@
 */
 module niobium;
 
+public import niobium.result;
+public import niobium.driver;
 public import niobium.buffer;
 public import niobium.cmd;
 public import niobium.compiler;

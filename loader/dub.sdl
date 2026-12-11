@@ -1,6 +1,7 @@
 name "loader"
 
 dependency "numem" path="../../numem"
+dependency "nulib" path="../../nulib"
 dependency "nurt" path="../../nurt"
 
 importPaths "src/" "../include/"

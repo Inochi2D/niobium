@@ -10,7 +10,10 @@
         Luna Nielsen
 */
 module niobium.loader;
-import niobium.device : NioDevice;
+import niobium.driver;
+import niobium.compiler;
+import niobium.device;
+import niobium.result;
 import iniparser;
 import numem;
 import numem.core.hooks : nu_malloc, nu_free;
@@ -23,6 +26,30 @@ extern(C) export void _nio_initialize() @nogc nothrow {
 }
 
 /**
+    Gets the drivers registered.
+
+    Returns:
+        An array owned by niobium containing all
+        of the drivers loaded by the API.
+*/
+extern(C)
+export NioDriver[] nio_get_drivers() @nogc {
+	return __nio_drivers;
+}
+
+/**
+    Gets the devices in the system
+
+    Returns:
+        An array owned by niobium containing all
+        of the devices supported by the API.
+*/
+extern(C) 
+export NioCompilerFactory[] nio_get_compilers() @nogc {
+	return __nio_compilers;
+}
+
+/**
     Gets the devices in the system
 
     Returns:
@@ -31,10 +58,8 @@ extern(C) export void _nio_initialize() @nogc nothrow {
 */
 extern(C) 
 export NioDevice[] nio_device_get_system_devices() @nogc {
-	return _nio_device_list;
+	return __nio_devices;
 }
-
-extern(C) __gshared NioDevice[] _nio_device_list;
 
 
 //---------------------------------------------------------------------------//
@@ -42,8 +67,14 @@ extern(C) __gshared NioDevice[] _nio_device_list;
 //---------------------------------------------------------------------------//
 
 private:
+__gshared NioDevice[] __nio_devices;
+__gshared NioDriver[] __nio_drivers;
+__gshared NioCompilerFactory[] __nio_compilers;
 
-alias entryfn = extern(C) bool function(ref NioDevice[]) @nogc nothrow;
+struct NioDriverInstance {
+	void* handle;
+	__nio_driver_entrypoint entrypoint;
+}
 
 version(X86) 			enum ARCH = "x86";
 else version(X86_64)	enum ARCH = "x86_64";
@@ -68,10 +99,6 @@ else version(PlayStation4)	enum OS = "playstation4";
 
 enum DRIVER_KEY = OS~"-"~ARCH;
 
-extern(C) int iniparser_stub_cb(const(char)*, ...) @nogc nothrow {
-	return 0;
-}
-
 // Entrypoint that loads niobium plugins.
 void nio_load_plugins() @nogc nothrow {
 	auto dict = iniparser_load("niocfg.ini");
@@ -82,8 +109,27 @@ void nio_load_plugins() @nogc nothrow {
 
 			// Load driver
 			if (auto dpath = get_string(dict, secname, DRIVER_KEY)) {
-				if (auto handle = nio_load_plugin(dpath)) {
-					(cast(entryfn)handle)(_nio_device_list);
+
+				// Load plugin.
+				auto plugin = nio_load_plugin(dpath);
+				if (auto handle = plugin.handle) {
+
+					// Try initializing driver.
+					NioDriver driver;
+					int result = plugin.entrypoint(driver);
+					if (!SUCCEEDED(result)) {
+						debug cast(void)printf("Failed to load %s with error %d...\n", dpath.ptr, result);
+						continue;
+					}
+
+					// Driver loaded.
+					__nio_drivers = __nio_drivers.nu_resize(__nio_drivers.length+1);
+					__nio_drivers[$-1] = driver;
+
+					// Add devices to global device list.
+					__nio_devices.nio_append(driver.getDevices());
+					__nio_compilers.nio_append(driver.getCompilers());
+
 				} else {
 					debug cast(void)printf("Failed to load driver %s...\n", dpath.ptr);
 				}
@@ -123,16 +169,29 @@ string toStringz(const(char)* str) @nogc nothrow {
 	return str ? cast(string)str[0..strlen(str)] : null;
 }
 
-void* nio_load_plugin(string name) @nogc nothrow {
+// Helper that appends the given data to the given destination.
+void nio_append(T)(ref T[] dst, T[] src) @nogc nothrow {
+	if (src) {
+		auto offset = dst.length;
+		dst = dst.nu_resize(dst.length+src.length);
+		dst[offset..offset+src.length] = src[0..$];
+	}
+}
+
+NioDriverInstance nio_load_plugin(string name) @nogc nothrow {
 	if (void* handle = nio_load_library(name.ptr)) {
 		if (void* proc = nio_get_proc_address(handle, "__nio_driver_entrypoint")) {
-			return proc;
+			return NioDriverInstance(
+				handle, 
+				cast(__nio_driver_entrypoint)proc
+			);
 		}
 
 		cast(void)nio_free_library(handle);
 	}
-	printf("%s\n", dlerror());
-	return null;
+
+	debug cast(void)printf("%s\n", dlerror());
+	return NioDriverInstance.init;
 }
 
 void* nio_load_library(const(char)* name) @nogc nothrow {
@@ -177,3 +236,6 @@ extern(C) extern size_t strlen(const(char)* str) @nogc nothrow;
 extern(C) extern int printf(const(char)* format, ...) @nogc nothrow;
 extern(C) extern const(char)* getcwd() @nogc nothrow;
 extern(C) extern char* dlerror() @nogc nothrow;
+
+// iniparser stub.
+extern(C) int iniparser_stub_cb(const(char)*, ...) @nogc nothrow => 0;

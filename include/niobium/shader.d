@@ -12,124 +12,87 @@
 module niobium.shader;
 import niobium.device;
 import niobium.types;
+import niobium.result;
 
 /**
-    A shader
+    A shader library.
 */
-interface NioShader : NioDeviceObject {
+interface NioLibrary : NioDeviceObject {
 public:
 @nogc:
 
     /**
-        Gets a named non-specialized function from the shader.
+        Creates a new shader constants object.
+    */
+    NioShaderConstants createConstants();
+
+    /**
+        Creates a new optionally specialized shader function.
 
         Params:
-            name = The name of the function.
-        
+            name =      The name of the entrypoint for the function.
+            consts =    Optionally provided shader constants.
+
         Returns:
-            A $(D NioShaderFunction) on success,
-            $(D null) otherwise.
+            A new $(D NioShaderFunction) on success,
+            $(D null) on failure.
     */
-    NioShaderFunction getFunction(string name);
-
-    // /**
-    //     Creates a new specialized function instance from the given descriptor.
-
-    //     Params:
-    //         desc = The descriptor.
-        
-    //     Returns:
-    //         A $(D NioShaderFunction) on success,
-    //         $(D null) otherwise.
-    // */
-    // NioShaderFunction makeFunction(NioShaderFunctionDescriptor desc);
+    NioShaderFunction createFunction(string name, NioShaderConstants consts = null);
 }
 
 /**
-    A single shader constant.
+    A value passed to a shader constant.
 */
-struct NioShaderConstant {
+struct NioShaderValue {
+public:
+@nogc:
     
     /**
-        Name of the constant, will be used if possible.
-    */
-    string name;
-
-    /**
-        ID of the constant
-    */
-    uint id;
-
-    /**
-        Type of the constant value.
+        The type of the value.
     */
     NioDataType type;
 
     /**
-        Untyped constant value.
+        The data of the value.
     */
     void[64] data;
 }
 
-// /**
-//     A descriptor used to create specialized shader functions.
-// */
-// struct NioShaderFunctionDescriptor {
-// public:
-// @nogc:
+/**
+    Shader constants assocated with a shader.
+*/
+interface NioShaderConstants {
+public:
+@nogc:
+    
+    /**
+        Sets the given shader constant by its index.
 
-//     /**
-//         Name of the function.
-//     */
-//     string name;
+        Params:
+            index = The index of the constant.
+            value = The new value of the constant.
 
-//     /**
-//         Shader constants.
-//     */
-//     NioShaderConstant[] constants;
+        Returns:
+            $(D NIO_SUCCESS) if the constant was set,
+            $(D NIO_ERROR_OUT_OF_RANGE) if the given index does not exist,
+            $(D NIO_ERROR_INVALID_ARGUMENT) if the value provided is of
+            the wrong type.
+    */
+    NioResult set(int index, NioShaderValue value);
+    
+    /**
+        Gets the given shader constant by its index.
 
-//     /**
-//         Sets constant with the given ID.
+        Params:
+            index = The index of the constant.
+            value = The place to store the value.
 
-//         Params:
-//             id =    The ID of the constant to set.
-//             value = The value to set the constant to.
-//     */
-//     void setConstant(T)(uint id, T value) nothrow {
-//         foreach(ref c; constants) {
-//             if (c.id == id) {
-//                 c.type = toNioDataType!T();
-//                 c.data[0..T.sizeof] = (cast(void*)&value)[0..T.sizeof];
-//                 return;
-//             }
-//         }
-
-//         // Add new constant.
-//         constants = constants.nu_resize(constants.length+1);
-//         constants[$-1] = NioShaderConstant(id, toNioDataType!T(), (cast(void*)&value)[0..T.sizeof]);
-//     }
-
-//     /**
-//         Sets constant with the given ID.
-
-//         Params:
-//             name =  The name of the constant to set.
-//             value = The value to set the constant to.
-//     */
-//     void setConstant(T)(string name, T value) nothrow {
-//         foreach(ref c; constants) {
-//             if (c.name == name) {
-//                 c.type = toNioDataType!T();
-//                 c.data[0..T.sizeof] = (cast(void*)&value)[0..T.sizeof];
-//                 return;
-//             }
-//         }
-
-//         // Add new constant.
-//         constants = constants.nu_resize(constants.length+1);
-//         constants[$-1] = NioShaderConstant(name, toNioDataType!T(), (cast(void*)&value)[0..T.sizeof]);
-//     }
-// }
+        Returns:
+            $(D NIO_SUCCESS) if the constant was fetched,
+            $(D NIO_ERROR_OUT_OF_RANGE) if the given index does not exist.
+    */
+    NioResult get(int index, ref NioShaderValue value);
+}
 
 /**
     A vertex attribute.

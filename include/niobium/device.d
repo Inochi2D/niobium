@@ -296,11 +296,38 @@ public:
     /**
         Creates a new shader compiler.
         
+        Params:
+            name = The name of the compiler to create.
+
         Returns:
             A new $(D NioCompiler) on success,
             $(D null) otherwise.
     */
-    NioCompiler createCompiler();
+    NioCompiler createCompiler(string name);
+
+    /**
+        Creates a new shader library from compiled shader data.
+
+        Params:
+            data = The compiled shader program.
+        
+        Returns:
+            A new $(D NioLibrary) on success,
+            $(D null) otherwise.
+    */
+    NioLibrary createLibraryFromData(ubyte[] data);
+
+    /**
+        Creates a new shader library from a file.
+
+        Params:
+            file = The path to the file.
+        
+        Returns:
+            A new $(D NioLibrary) on success,
+            $(D null) otherwise.
+    */
+    NioLibrary createLibraryFromFile(string file);
 
     /**
         Creates a new render pipeline object.
