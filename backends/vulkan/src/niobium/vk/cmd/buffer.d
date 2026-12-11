@@ -37,7 +37,7 @@ public import niobium.vk.cmd.renderencoder;
         Unless a buffer is created to be persistent,
         submitting a command buffer will free it.
 */
-class NioVkCommandBuffer : NioCommandBuffer {
+class NioVkCommandBuffer : NioVKDeviceObject, NioCommandBuffer {
 private:
 @nogc:
     __gshared float[4] __invisibleColor;
@@ -87,7 +87,7 @@ public:
     /**
         Whether the command buffer is still recording.
     */
-    override @property bool isRecording() => isRecording_;
+    @property bool isRecording() => isRecording_;
 
     /**
         Handle of the command buffer.
@@ -150,7 +150,7 @@ public:
             A short lived $(D NioRenderCommandEncoder) on success,
             $(D null) on failure.
     */
-    override NioRenderCommandEncoder beginRenderPass(NioRenderPassDescriptor desc) {
+    NioRenderCommandEncoder beginRenderPass(NioRenderPassDescriptor desc) {
         encoderMutex_.lock();
         if (this.activeEncoder)
             return null;
@@ -173,7 +173,7 @@ public:
             A short lived $(D NioTransferCommandEncoder) on success,
             $(D null) on failure.
     */
-    override NioTransferCommandEncoder beginTransferPass() {
+    NioTransferCommandEncoder beginTransferPass() {
         encoderMutex_.lock();
         if (this.activeEncoder)
             return null;
@@ -192,7 +192,7 @@ public:
         Params:
             drawable = The drawable to present.
     */
-    override void present(NioDrawable drawable) {
+    void present(NioDrawable drawable) {
         if (!isRecording_)
             return;
         
@@ -239,7 +239,7 @@ public:
         Awaits the completion of the command buffer
         execution.
     */
-    override void await() {
+    void await() {
         auto nvkDevice = cast(NioVkDevice)device;
         cast(void)vkWaitForFences(nvkDevice.handle, 1, &fence, VK_FALSE, ulong.max);
     }
@@ -342,7 +342,7 @@ mixin template VkCommandEncoderFunctions() {
             name = The name of the debug group
             color = The color of the debug group (optional)
     */
-    override void pushDebugGroup(string name, float[4] color) {
+    void pushDebugGroup(string name, float[4] color) {
         vkcmdbuffer.pushDebugGroup(name, color);
     }
 
@@ -350,7 +350,7 @@ mixin template VkCommandEncoderFunctions() {
         Pops the top debug group from the debug
         group stack.
     */
-    override void popDebugGroup() {
+    void popDebugGroup() {
         vkcmdbuffer.popDebugGroup();
     }
 
@@ -358,7 +358,7 @@ mixin template VkCommandEncoderFunctions() {
         Ends the encoding pass, allowing a new pass to be
         begun from the parent command buffer.
     */
-    override void endEncoding() {
+    void endEncoding() {
         this.finishEncoding();
     }
 
@@ -371,7 +371,7 @@ mixin template VkCommandEncoderFunctions() {
             afterStages =   A mask that defines the stages of work to wait for.
             beforeStages =  A mask that defines the work that must wait.
     */
-    override void insertBarrier(NioPipelineStage afterStages, NioPipelineStage beforeStages) {
+    void insertBarrier(NioPipelineStage afterStages, NioPipelineStage beforeStages) {
         import niobium.vk.sync : toVkPipelineStageFlags2;
         
         auto barrierInfo = VkMemoryBarrier2(

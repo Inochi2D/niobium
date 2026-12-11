@@ -27,7 +27,7 @@ import numem;
 
     To end encoding call $(D endEncoding).
 */
-class NioVkTransferCommandEncoder : NioTransferCommandEncoder {
+class NioVkTransferCommandEncoder : NuObject, NioTransferCommandEncoder {
 public:
 @nogc:
 

@@ -36,7 +36,7 @@ import vulkan.ext.extended_dynamic_state3;
 
     To end encoding call $(D endEncoding).
 */
-class NioVkRenderCommandEncoder : NioRenderCommandEncoder {
+class NioVkRenderCommandEncoder : NuObject, NioRenderCommandEncoder {
 private:
 @nogc:
     uint setCount;

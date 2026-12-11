@@ -23,9 +23,10 @@ public import niobium.sampler;
 
     Once a sampler is created its state is immutable.
 */
-class NioVkSampler : NioSampler {
+class NioVkSampler : NioVkDeviceObject, NioSampler {
 private:
 @nogc:
+    NioSamplerDescriptor desc_;
     VkSampler handle_;
 
     void setup(NioSamplerDescriptor desc) {
@@ -63,6 +64,36 @@ protected:
 public:
 
     /**
+        Wrapping mode for U (horizontal) axis.
+    */
+    @property NioSamplerWrap wrapU() => desc_.wrapU;
+
+    /**
+        Wrapping mode for V (vertical) axis.
+    */
+    @property NioSamplerWrap wrapV() => desc_.wrapV;
+
+    /**
+        Wrapping mode for W (forward) axis.
+    */
+    @property NioSamplerWrap wrapW() => desc_.wrapW;
+
+    /**
+        Minification filter.
+    */
+    @property NioMinMagFilter minFilter() => desc_.minFilter;
+
+    /**
+        Magnification filter.
+    */
+    @property NioMinMagFilter magFilter() => desc_.magFilter;
+
+    /**
+        Mipmap filter.
+    */
+    @property NioMipFilter mipFilter() => desc_.mipFilter;
+
+    /**
         Underlying Vulkan handle.
     */
     final @property VkSampler handle() => handle_;
@@ -82,6 +113,7 @@ public:
     */
     this(NioDevice device, NioSamplerDescriptor desc) {
         super(device, desc);
+        this.desc_ = desc;
         this.setup(desc);
     }
 }

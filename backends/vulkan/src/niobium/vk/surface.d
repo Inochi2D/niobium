@@ -13,6 +13,7 @@ module niobium.vk.surface;
 import niobium.vk.resource;
 import niobium.vk.device;
 import niobium.surface;
+import niobium.rc;
 import vulkan.khr.surface;
 import vulkan.khr.win32_surface;
 import vulkan.khr.wayland_surface;
@@ -30,7 +31,7 @@ public import niobium.surface;
     Represents a surface, whether it be a window, a full screen framebuffer,
     or something else.
 */
-class NioVkSurface : NioSurface {
+class NioVkSurface : NioVkDeviceObject, NioSurface {
 private:
 @nogc:
     // Settings
@@ -438,7 +439,7 @@ VkPresentModeKHR toVkPresentMode(NioPresentMode mode) @nogc {
 /**
     Vulkan Drawable.
 */
-class NioVkDrawable : NioDrawable {
+class NioVkDrawable : NioVkRefCounted, NioDrawable {
 private:
 @nogc:
     uint index_;

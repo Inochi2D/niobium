@@ -1,17 +1,17 @@
 name "vulkan"
 description "Vulkan backend for Niobium."
 
-
 dependency "nuvk:vulkan" version=">=0.5.0"
 dependency "niobium" path="../../"
 dependency "nulib:threading" version="*"
+dependency "nulib:io" version="*"
 dependency "numem" path="../../../numem"
 dependency "nurt" path="../../../nurt"
 
 subConfiguration "niobium" "include"
 versions "VK_VERSION_1_1" "VK_VERSION_1_2" "VK_VERSION_1_3"
 
-targetName "niobium_test"
+targetName "niobium_vk"
 targetType "dynamicLibrary"
 
 importPaths "src/"

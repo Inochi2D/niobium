@@ -20,7 +20,7 @@ public import niobium.sync : NioFence;
 /**
     A GPU-local memory fence for tracking resource dependencies.
 */
-class NioVkFence : NioFence {
+class NioVkFence : NioVkDeviceObject, NioFence {
 private:
 @nogc:
     // Handles

@@ -20,7 +20,7 @@ public import niobium.sync : NioSemaphore;
 /**
     A GPU-local memory fence for tracking resource dependencies.
 */
-class NioVkSemaphore : NioSemaphore {
+class NioVkSemaphore : NioVkDeviceObject, NioSemaphore {
 private:
 @nogc:
     // Handles

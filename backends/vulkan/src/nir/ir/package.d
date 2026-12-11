@@ -1,5 +1,6 @@
 /**
-    Niobium Vulkan Video Infrastructure
+    Tools for reading, writing and introspecting NIR
+    bytecode.
     
     Copyright:
         Copyright © 2025, Kitsunebi Games
@@ -9,6 +10,4 @@
     Authors:
         Luna Nielsen
 */
-module niobium.vk.video;
-
-public import niobium.vk.video.queue;
+module nir.ir;

@@ -28,7 +28,7 @@ public import niobium.queue;
 /**
     Represents an individual queue for command submission on the device.
 */
-class NioVkCommandQueue : NioCommandQueue {
+class NioVkCommandQueue : NioVkDeviceObject, NioCommandQueue {
 private:
 @nogc:
     // State

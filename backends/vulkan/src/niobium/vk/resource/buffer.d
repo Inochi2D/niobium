@@ -23,7 +23,7 @@ public import niobium.vertexformat;
 /**
     Vulkan Buffer
 */
-class NioVkBuffer : NioBuffer {
+class NioVkBuffer : NioVkDeviceObject {
 private:
 @nogc:
     // Backing Memory
@@ -116,17 +116,17 @@ public:
     /**
         Size of the resource in bytes.
     */
-    override @property uint size() => cast(uint)allocation_.size;
+    @property uint size() => cast(uint)allocation_.size;
 
     /**
         The usage flags of the buffer.
     */
-    override @property NioBufferUsage usage() => desc_.usage;
+    @property NioBufferUsage usage() => desc_.usage;
 
     /**
         Storage mode of the resource.
     */
-    override @property NioStorageMode storageMode() => desc_.storage;
+    @property NioStorageMode storageMode() => desc_.storage;
     
     /**
         Maps the buffer, increasing the internal mapping
@@ -135,7 +135,7 @@ public:
         Returns:
             The mapped buffer or $(D null) on failure.
     */
-    override void[] map() {
+    void[] map() {
         if (!allocation_.memory || !allocation_.memory.isMappable)
             return null;
 
@@ -147,7 +147,7 @@ public:
         Unmaps the buffer, decreasing the internal mapping
         reference count.
     */
-    override void unmap() {
+    void unmap() {
         if (!allocation_.memory)
             return;
         
@@ -169,7 +169,7 @@ public:
             data =      The data to upload.
             offset =    Offset into the buffer to upload the data.
     */
-    override NioBuffer upload(void[] data, size_t offset) {
+    NioBuffer upload(void[] data, size_t offset) {
         import nulib.math : min;
 
         if (allocation_.memory && allocation_.memory.isMappable) {
@@ -199,7 +199,7 @@ public:
             A nogc slice of data on success,
             $(D null) otherwise.
     */
-    override void[] download(size_t offset, size_t length) {
+    void[] download(size_t offset, size_t length) {
         import nulib.math : min;
         
         if (allocation_.memory && allocation_.memory.isMappable) {

@@ -30,7 +30,7 @@ import niobium.vk.shader.shader;
     A render pipeline that can be attached to a 
     $(D NioRenderCommandEncoder)
 */
-class NioVkRenderPipeline : NioRenderPipeline {
+class NioVkRenderPipeline : NioVkDeviceObject, NioRenderPipeline {
 private:
 @nogc:
     // Handles

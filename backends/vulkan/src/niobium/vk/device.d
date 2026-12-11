@@ -15,10 +15,10 @@ import niobium.vk.resource;
 import niobium.vk.sampler;
 import niobium.vk.render;
 import niobium.vk.shader;
-import niobium.vk.video;
 import niobium.vk.heap;
 import niobium.vk.sync;
 import niobium.vk.cmd;
+import niobium.rc;
 import vulkan.loader;
 import vulkan.core;
 import vulkan.eh;
@@ -45,7 +45,7 @@ import vulkan.khr.external_memory;
     A device which is capable of doing 3D rendering and/or
     GPGPU computations.
 */
-class NioVkDevice : NioDevice {
+class NioVkDevice : NioVkRefCounted, NioDevice {
 private:
 @nogc:
     // Device related data
@@ -60,9 +60,7 @@ private:
 
     // Queue related data
     NioVkQueueTable queueTable;
-    VkQueue mainQueue;
-    VkQueue encodeQueue;
-    VkQueue decodeQueue;
+    VkQueue graphicsQueue;
 
     // Handles
     VkPhysicalDevice physicalDevice_;
@@ -84,33 +82,33 @@ private:
 
         // Build queues.
         vector!VkDeviceQueueCreateInfo queueCreateInfos;
-        if (queueTable.mainQueueFamily.queueFamilyIndex >= 0) {
+        if (queueTable.graphicsQueueFamily.queueFamilyIndex >= 0) {
             queueCreateInfos ~= VkDeviceQueueCreateInfo(
-                queueFamilyIndex: cast(uint)queueTable.mainQueueFamily.queueFamilyIndex,
+                queueFamilyIndex: cast(uint)queueTable.graphicsQueueFamily.queueFamilyIndex,
                 queueCount: 1,
                 pQueuePriorities: tmpQueuePriorities.ptr
             );
         }
 
-        // Video encode queues.
-        if (queueTable.videoEncodeQueueFamily.queueFamilyIndex >= 0) {
-            queueCreateInfos ~= VkDeviceQueueCreateInfo(
-                queueFamilyIndex: cast(uint)queueTable.videoEncodeQueueFamily.queueFamilyIndex,
-                queueCount: 1,
-                pQueuePriorities: tmpQueuePriorities.ptr
-            );
-            deviceFeatures_.videoEncode = true;
-        }
+        // // Video encode queues.
+        // if (queueTable.videoEncodeQueueFamily.queueFamilyIndex >= 0) {
+        //     queueCreateInfos ~= VkDeviceQueueCreateInfo(
+        //         queueFamilyIndex: cast(uint)queueTable.videoEncodeQueueFamily.queueFamilyIndex,
+        //         queueCount: 1,
+        //         pQueuePriorities: tmpQueuePriorities.ptr
+        //     );
+        //     deviceFeatures_.videoEncode = true;
+        // }
 
-        // Video decode queues.
-        if (queueTable.videoDecodeQueueFamily.queueFamilyIndex >= 0) {
-            queueCreateInfos ~= VkDeviceQueueCreateInfo(
-                queueFamilyIndex: cast(uint)queueTable.videoDecodeQueueFamily.queueFamilyIndex,
-                queueCount: 1,
-                pQueuePriorities: tmpQueuePriorities.ptr
-            );
-            deviceFeatures_.videoDecode = true;
-        }
+        // // Video decode queues.
+        // if (queueTable.videoDecodeQueueFamily.queueFamilyIndex >= 0) {
+        //     queueCreateInfos ~= VkDeviceQueueCreateInfo(
+        //         queueFamilyIndex: cast(uint)queueTable.videoDecodeQueueFamily.queueFamilyIndex,
+        //         queueCount: 1,
+        //         pQueuePriorities: tmpQueuePriorities.ptr
+        //     );
+        //     deviceFeatures_.videoDecode = true;
+        // }
 
         // Get memory properties.
         VkPhysicalDeviceMemoryProperties memoryProperties;
@@ -206,17 +204,17 @@ private:
     }
 
     void createQueues(NioVkQueueTable queueTable) {
-        this.mainQueue = queueTable.mainQueueFamily.queueFamilyIndex >= 0 ? 
-            this.getQueue(cast(uint)queueTable.mainQueueFamily.queueFamilyIndex, 0) :
+        this.graphicsQueue = queueTable.graphicsQueue.queueFamilyIndex >= 0 ? 
+            this.getQueue(cast(uint)queueTable.graphicsQueue.queueFamilyIndex, 0) :
             null;
 
-        this.encodeQueue = queueTable.videoEncodeQueueFamily.queueFamilyIndex >= 0 ? 
-            this.getQueue(cast(uint)queueTable.videoEncodeQueueFamily.queueFamilyIndex, 0) :
-            null;
+        // this.encodeQueue = queueTable.videoEncodeQueueFamily.queueFamilyIndex >= 0 ? 
+        //     this.getQueue(cast(uint)queueTable.videoEncodeQueueFamily.queueFamilyIndex, 0) :
+        //     null;
         
-        this.decodeQueue = queueTable.videoDecodeQueueFamily.queueFamilyIndex >= 0 ? 
-            this.getQueue(cast(uint)queueTable.videoDecodeQueueFamily.queueFamilyIndex, 0) :
-            null;
+        // this.decodeQueue = queueTable.videoDecodeQueueFamily.queueFamilyIndex >= 0 ? 
+        //     this.getQueue(cast(uint)queueTable.videoDecodeQueueFamily.queueFamilyIndex, 0) :
+        //     null;
     }
 
     VkQueue getQueue(uint queueFamily, uint index) {
@@ -315,36 +313,6 @@ public:
     }
 
     /**
-        Creates a new video encode queue from the device.
-
-        Queues created this way may only be used by a single thread
-        at a time.
-        
-        Returns:
-            A $(D NioVideoEncodeQueue) or $(D null) on failure.
-    */
-    override NioVideoEncodeQueue createVideoEncodeQueue() {
-        return encodeQueue ?
-            nogc_new!NioVkVideoEncodeQueue(this, encodeQueue) :
-            null;
-    }
-
-    /**
-        Creates a new video decode queue from the device.
-
-        Queues created this way may only be used by a single thread
-        at a time.
-        
-        Returns:
-            A $(D NioVideoDecodeQueue) or $(D null) on failure.
-    */
-    override NioVideoDecodeQueue createVideoDecodeQueue() {
-        return decodeQueue ?
-            nogc_new!NioVkVideoDecodeQueue(this, decodeQueue) :
-            null;
-    }
-
-    /**
         Creates a new command queue from the device submitting to
         the given logical device queue.
 
@@ -357,8 +325,8 @@ public:
         Returns:
             A $(D NioCommandQueue) or $(D null) on failure.
     */
-    override NioCommandQueue createQueue(NioCommandQueueDescriptor desc) {
-        return nogc_new!NioVkCommandQueue(this, desc, mainQueue, cast(uint)queueTable.mainQueueFamily.queueFamilyIndex);
+    NioCommandQueue createQueue(NioCommandQueueDescriptor desc) {
+        return nogc_new!NioVkCommandQueue(this, desc, graphicsQueue, cast(uint)queueTable.graphicsQueueFamily.queueFamilyIndex);
     }
 
     /**
@@ -367,7 +335,7 @@ public:
         Returns:
             A new $(D NioFence) or $(D null) on failure.
     */
-    override NioFence createFence() {
+    NioFence createFence() {
         return nogc_new!NioVkFence(this);
     }
 
@@ -377,7 +345,7 @@ public:
         Returns:
             A new $(D NioFence) or $(D null) on failure.
     */
-    override NioSemaphore createSemaphore() {
+    NioSemaphore createSemaphore() {
         return nogc_new!NioVkSemaphore(this);
     }
 
@@ -390,7 +358,7 @@ public:
         Returns:
             A new $(D NioHeap) or $(D null) on failure.
     */
-    override NioHeap createHeap(NioHeapDescriptor desc) {
+    NioHeap createHeap(NioHeapDescriptor desc) {
         return nogc_new!NioVkHeap(this, desc);
     }
 
@@ -406,7 +374,7 @@ public:
         Returns:
             A new $(D NioTexture) or $(D null) on failure.
     */
-    override NioTexture createTexture(NioTextureDescriptor desc) {
+    NioTexture createTexture(NioTextureDescriptor desc) {
         return nogc_new!NioVkTexture(this, desc, false);
     }
 
@@ -421,7 +389,7 @@ public:
             A new $(D NioTexture) on success,
             $(D null) otherwise.
     */
-    override NioTexture createSharedTexture(NioTextureDescriptor desc)  {
+    NioTexture createSharedTexture(NioTextureDescriptor desc)  {
         return nogc_new!NioVkTexture(this, desc, true);
     }
 
@@ -437,43 +405,45 @@ public:
         Returns:
             A new $(D NioBuffer) or $(D null) on failure.
     */
-    override NioBuffer createBuffer(NioBufferDescriptor desc) {
+    NioBuffer createBuffer(NioBufferDescriptor desc) {
         return nogc_new!NioVkBuffer(this, desc);
     }
 
     /**
-        Creates a new shader from a library.
-
-        Params:
-            library = The NIR Library.
+        Creates a new shader compiler.
         
         Returns:
-            A new $(D NioShader) on success,
+            A new $(D NioCompiler) on success,
             $(D null) otherwise.
     */
-    override NioShader createShader(NirLibrary library) {
-        return nogc_new!NioVkShader(this, library);
+    NioCompiler createCompiler() => nogc_new!NioVkGLSLCompiler(this);
+
+    /**
+        Creates a new shader library from compiled shader data.
+
+        Params:
+            data = The compiled shader program.
+        
+        Returns:
+            A new $(D NioLibrary) on success,
+            $(D null) otherwise.
+    */
+    NioLibrary createLibraryFromData(ubyte[] data) {
+        return nogc_new!NioVkLibrary(this, program);
     }
 
     /**
-        Creates a new shader from source, the type of the source
-        depends on the backend and platform.
+        Creates a new shader library from a file.
 
         Params:
-            name =      Name of the implicit library to create
-            source =    Source code to compile.
+            file = The path to the file.
         
-        Notes:
-            On most platforms source will be in the form of SPIR-V
-            bytecode, on macOS and derivatives, the source will be
-            in the form of metal shader language.
-
         Returns:
-            A new $(D NioShader) on success,
+            A new $(D NioLibrary) on success,
             $(D null) otherwise.
     */
-    override NioShader createShaderFromNativeSource(string name, ubyte[] source) {
-        return nogc_new!NioVkShader(this, name, source);
+    NioLibrary createLibraryFromFile(string file) {
+        return null; // TODO: Implement with FileStream
     }
 
     /**
@@ -486,7 +456,7 @@ public:
             A new $(D NioRenderPipeline) on success,
             $(D null) otherwise.
     */
-    override NioRenderPipeline createRenderPipeline(NioRenderPipelineDescriptor desc) {
+    NioRenderPipeline createRenderPipeline(NioRenderPipelineDescriptor desc) {
         return nogc_new!NioVkRenderPipeline(this, desc);
     }
 
@@ -500,7 +470,7 @@ public:
             A new $(D NioSampler) on success,
             $(D null) otherwise.
     */
-    override NioSampler createSampler(NioSamplerDescriptor desc) {
+    NioSampler createSampler(NioSamplerDescriptor desc) {
         return nogc_new!NioVkSampler(this, desc);
     }
 
@@ -514,7 +484,7 @@ public:
             A new $(D NioDepthStencilState) on success,
             $(D null) otherwise.
     */
-    override NioDepthStencilState createDepthStencilState(NioDepthStencilStateDescriptor desc) {
+    NioDepthStencilState createDepthStencilState(NioDepthStencilStateDescriptor desc) {
         return nogc_new!NioVkDepthStencilState(this, desc);
     }
     
@@ -692,6 +662,54 @@ public:
 }
 
 /**
+    An object which belongs to a device.
+*/
+class NioVkDeviceObject : NioVkRefCounted, NioDeviceObject {
+private:
+@nogc:
+    NioVkDevice device_;
+    nstring label_;
+
+protected:
+
+    /**
+        Called when the label for the object is changed.
+
+        Params:
+            value = The new label for the type.
+    */
+    void onLabelChanged(string value) { }
+
+public:
+
+    /**
+        The device that created this object.
+    */
+    @property NioDevice device() => device_;
+
+    /**
+        Label of the object when debugging.
+    */
+    @property string label() => label_[];
+    @property void label(string value) {
+        label_ = value;
+        this.onLabelSet(value);
+    }
+
+    /// Destructor
+    ~this() {
+        label_.clear();
+    }
+
+    /**
+        Constructs a new device object.
+    */
+    this(NioVkDevice device) {
+        this.device_ = device;
+    }
+}
+
+/**
     Converts a $(D VkPhysicalDeviceType) bitmask to its $(D NioDeviceType) equivalent.
 
     Params:
@@ -757,11 +775,42 @@ void popDebugGroup(VkCommandBuffer buffer) @nogc {
 package(niobium.vk)
 extern(C) __gshared VkInstance __nio_vk_instance;
 
+/**
+    Driver entrypoint.
+*/
+export extern(C) void __nio_driver_entrypoint(ref NioDevice[] devices) @nogc {
+    auto extensions = getInstanceExtensions();
+    auto appInfo = VkApplicationInfo(
+        apiVersion: VK_API_VERSION_1_3
+    );
+
+    auto createInfo = VkInstanceCreateInfo(
+        pApplicationInfo: &appInfo,
+        enabledExtensionCount: cast(uint)extensions.length,
+        ppEnabledExtensionNames: extensions.ptr,
+    );
+
+    vkEnforce(vkCreateInstance(&createInfo, null, __nio_vk_instance));
+    nu_freea(extensions);
+
+    __nio_vk_instance.loadProcs(__nio_vk_debug_utils);
+
+    weak_vector!NioDevice toAdd;
+    enumerateDevices(toAdd);
+
+    size_t i = devices.length;
+    devices = nu_resize(devices.length + toAdd.length);
+    devices[i..i+toAdd.length] = toAdd[0..toAdd.length];
+
+    toAdd.clear();
+}
+
 
 
 //
 //          IMPLEMENTATION DETAILS
 //
+
 private:
 __gshared VK_EXT_debug_utils __nio_vk_debug_utils;
 
@@ -799,15 +848,11 @@ bool hasExtension(const(char)*[] list, string ext) @nogc {
 //          DEVICE ITERATION IMPLEMENTATION DETAILS
 //
 
-__gshared extern(C) bool __nio_vk_has_enumerated;
-__gshared extern(C) NioDevice[] __nio_vk_devices;
-
 /// Gets the devices available.
-export extern(C) @property NioDevice[] __nio_enumerate_devices() @nogc {
+void enumerateDevices(ref weak_vector!NioDevice devices) @nogc {
     if (!__nio_vk_has_enumerated) {
         auto physicalDevices = getPhysicalDevices();
         __nio_vk_has_enumerated = true;
-        vector!NioDevice devices;
 
         foreach(i, physicalDevice; physicalDevices) {
             auto queueTable = physicalDevice.fetchQueues();
@@ -819,7 +864,6 @@ export extern(C) @property NioDevice[] __nio_enumerate_devices() @nogc {
 
         nu_freea(physicalDevices);
     }
-    return __nio_vk_devices;
 }
 
 /// Gets all physical devices.
@@ -841,7 +885,7 @@ bool isSupported(VkPhysicalDevice device, NioVkQueueTable queueTable, const(char
         return false;
 
     // No graphics-transfer queues?
-    if (queueTable.mainQueueFamily.queueFamilyIndex == -1)
+    if (queueTable.graphicsQueueFamily.queueFamilyIndex == -1)
         return false;
     
     // VK_EXT_extended_dynamic_state3 is required for Metal parity. 
@@ -869,9 +913,7 @@ bool isSupported(VkPhysicalDevice device, NioVkQueueTable queueTable, const(char
 //          QUEUE ITERATION IMPLEMENTATION DETAILS
 //
 struct NioVkQueueTable {
-    NioVkQueueInfo mainQueueFamily;
-    NioVkQueueInfo videoEncodeQueueFamily;
-    NioVkQueueInfo videoDecodeQueueFamily;
+    NioVkQueueInfo graphicsQueueFamily;
 }
 struct NioVkQueueInfo {
     ptrdiff_t queueFamilyIndex = -1;
@@ -892,7 +934,7 @@ NioVkQueueTable fetchQueues(VkPhysicalDevice device) @nogc {
                 flagCount += ((prop.queueFlags >> j) & 0x01);
 
             if (flagCount > maxQueueFlagCount) {
-                table.mainQueueFamily = NioVkQueueInfo(
+                table.graphicsQueueFamily = NioVkQueueInfo(
                     queueFamilyIndex: i, 
                     flags: prop.queueFlags
                 );
@@ -900,19 +942,19 @@ NioVkQueueTable fetchQueues(VkPhysicalDevice device) @nogc {
             }
         }
 
-        if (prop.queueFlags & VK_QUEUE_VIDEO_ENCODE_BIT_KHR) {
-            table.videoEncodeQueueFamily = NioVkQueueInfo(
-                queueFamilyIndex: i, 
-                flags: prop.queueFlags
-            );
-        }
+        // if (prop.queueFlags & VK_QUEUE_VIDEO_ENCODE_BIT_KHR) {
+        //     table.videoEncodeQueueFamily = NioVkQueueInfo(
+        //         queueFamilyIndex: i, 
+        //         flags: prop.queueFlags
+        //     );
+        // }
 
-        if (prop.queueFlags & VK_QUEUE_VIDEO_DECODE_BIT_KHR) {
-            table.videoDecodeQueueFamily = NioVkQueueInfo(
-                queueFamilyIndex: i, 
-                flags: prop.queueFlags
-            );
-        }
+        // if (prop.queueFlags & VK_QUEUE_VIDEO_DECODE_BIT_KHR) {
+        //     table.videoDecodeQueueFamily = NioVkQueueInfo(
+        //         queueFamilyIndex: i, 
+        //         flags: prop.queueFlags
+        //     );
+        // }
     }
 
     nu_freea(props);
@@ -934,35 +976,6 @@ VkQueueFamilyProperties[] getQueueProperties(VkPhysicalDevice device) @nogc {
 //
 //          INSTANCE IMPLEMENTATION DETAILS
 //
-
-pragma(crt_constructor)
-export extern(C) void __nio_crt_init() @nogc {
-    auto extensions = getInstanceExtensions();
-    auto appInfo = VkApplicationInfo(
-        apiVersion: VK_API_VERSION_1_3
-    );
-
-    auto createInfo = VkInstanceCreateInfo(
-        pApplicationInfo: &appInfo,
-        enabledExtensionCount: cast(uint)extensions.length,
-        ppEnabledExtensionNames: extensions.ptr,
-    );
-
-    vkEnforce(vkCreateInstance(&createInfo, null, __nio_vk_instance));
-    nu_freea(extensions);
-
-    __nio_vk_instance.loadProcs(__nio_vk_debug_utils);
-}
-
-pragma(crt_destructor)
-export extern(C) void __nio_crt_fini() @nogc {
-    foreach(device; __nio_vk_devices) {
-        device.release();
-    }
-
-    nu_freea(__nio_vk_devices);
-    vkDestroyInstance(__nio_vk_instance, null);
-}
 
 /// Gets instance extensions.
 const(char)*[] getInstanceExtensions() @nogc nothrow {

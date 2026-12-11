@@ -28,7 +28,7 @@ public import niobium.vk.heap.memory;
 /**
     A heap which can suballocate resources from itself.
 */
-class NioVkHeap : NioHeap {
+class NioVkHeap : NioVkDeviceObject, NioHeap {
 private:
 @nogc:
     NioHeapDescriptor desc_;

@@ -8,6 +8,8 @@ license "BSL-1.0"
 subPackage "backends/metal/"
 subPackage "backends/vulkan/"
 
+dependency "numem" version="*"
+
 targetPath "out/"
 importPaths "include/"
 sourcePaths "include/"

@@ -18,6 +18,8 @@ import nir.utils;
 import numem;
 import nulib;
 
+public import niobium.vk.shader.compiler;
+
 public import niobium.shader;
 public import nir.library; 
 public import nir.ir.type;
@@ -28,7 +30,7 @@ public import nir.types;
 /**
     A vulkan shader.
 */
-class NioVkShader : NioShader {
+class NioVkShader : NioVkDeviceObject, NioShader {
 private:
 @nogc:
 
@@ -114,34 +116,23 @@ public:
         this.setup(name, source);
     }
 
+    /**
+        Creates a new shader constants object.
+    */
+    NioShaderConstants createConstants() => null;
 
     /**
-        Creates a new specialized function instance from the given descriptor.
+        Creates a new optionally specialized shader function.
 
         Params:
-            desc = The descriptor.
-        
-        Returns:
-            A $(D NioShaderFunction) on success,
-            $(D null) otherwise.
-    */
-    override NioShaderFunction makeFunction(NioShaderFunctionDescriptor desc) {
-        
-        // TODO: Add shader specialization.
-        return null;
-    }
+            name =      The name of the entrypoint for the function.
+            consts =    Optionally provided shader constants.
 
-    /**
-        Gets a named function from the shader.
-
-        Params:
-            name = The name of the function.
-        
         Returns:
-            A $(D NioShaderFunction) on success,
-            $(D null) otherwise.
+            A new $(D NioShaderFunction) on success,
+            $(D null) on failure.
     */
-    override NioShaderFunction getFunction(string name) {
+    NioShaderFunction createFunction(string name, NioShaderConstants consts = null) {
         foreach(func; functions_) {
             if (func.name == name)
                 return func;
@@ -183,17 +174,17 @@ public:
     /**
         Name of the function
     */
-    override @property string name() => entrypoint_.name;
+    @property string name() => entrypoint_.name;
 
     /**
         The shader stage this shader conforms to.
     */
-    override @property NirShaderStage stage() => entrypoint_.stage;
+    @property NirShaderStage stage() => entrypoint_.stage;
 
     /**
         Vertex attributes of the function, if present.
     */
-    override @property NioVertexAttribute[] attributes() => null; // TODO: Implement this
+    @property NioVertexAttribute[] attributes() => null; // TODO: Implement this
 
     /// Destructor
     ~this() {

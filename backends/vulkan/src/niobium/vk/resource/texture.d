@@ -26,7 +26,7 @@ import niobium.vk.resource.external;
 /**
     Vulkan Texture
 */
-class NioVkTexture : NioTexture {
+class NioVkTexture : NioVkDeviceObject, NioTexture {
 private:
 @nogc:
     // Backing Memory
@@ -216,7 +216,7 @@ public:
     /**
         Underlying Vulkan handle.
     */
-    override @property void* handle() => cast(void*)image_;
+    @property void* handle() => cast(void*)image_;
 
     /**
         Underlying Vulkan Image View.
@@ -226,62 +226,62 @@ public:
     /**
         Size of the resource in bytes.
     */
-    override @property uint size() => cast(uint)allocation_.size;
+    @property uint size() => cast(uint)allocation_.size;
 
     /**
         The pixel format of the texture.
     */
-    override @property NioPixelFormat format() => desc_.format;
+    @property NioPixelFormat format() => desc_.format;
 
     /**
         The type of the texture.
     */
-    override @property NioTextureType type() => desc_.type;
+    @property NioTextureType type() => desc_.type;
 
     /**
         The usage flags of the texture.
     */
-    override @property NioTextureUsage usage() => desc_.usage;
+    @property NioTextureUsage usage() => desc_.usage;
 
     /**
         Storage mode of the resource.
     */
-    override @property NioStorageMode storageMode() => desc_.storage;
+    @property NioStorageMode storageMode() => desc_.storage;
 
     /**
         Width of the texture in pixels.
     */
-    override @property uint width() => desc_.width;
+    @property uint width() => desc_.width;
 
     /**
         Height of the texture in pixels.
     */
-    override @property uint height() => desc_.height;
+    @property uint height() => desc_.height;
 
     /**
         Depth of the texture in pixels.
     */
-    override @property uint depth() => desc_.depth;
+    @property uint depth() => desc_.depth;
 
     /**
         Array layer count of the texture.
     */
-    override @property uint slices() => desc_.slices;
+    @property uint slices() => desc_.slices;
 
     /**
         Mip level count of the texture.
     */
-    override @property uint levels() => desc_.levels;
+    @property uint levels() => desc_.levels;
 
     /**
         Whether the texture can be shared between process boundaries.
     */
-    override @property bool isShareable() => sharedHandle_ !is null;
+    @property bool isShareable() => sharedHandle_ !is null;
 
     /**
         Exported handle for the texture.
     */
-    override @property NioSharedResourceHandle sharedHandle() => sharedHandle_;
+    @property NioSharedResourceHandle sharedHandle() => sharedHandle_;
 
     /// Destructor
     ~this() {
@@ -373,7 +373,6 @@ public:
             data =      The data to upload.
             rowStride = The stride of a single row of pixels.
     */
-    override
     NioTexture upload(NioRegion3D region, uint level, uint slice, void[] data, uint rowStride) {
         (cast(NioVkDevice)device).uploadDataToTexture(this, region, level, slice, data, rowStride);
         return this;
@@ -396,7 +395,6 @@ public:
             A nogc slice of data on success,
             $(D null) otherwise.
     */
-    override
     void[] download(NioRegion3D region, uint level, uint slice, uint rowStride) {
         return (cast(NioVkDevice)device).downloadDataFromTexture(this, region, level, slice, rowStride);
     }
@@ -412,7 +410,6 @@ public:
             A new $(D NioTexture) on success,
             $(D null) otherwise.
     */
-    override
     NioTexture createView(NioPixelFormat format) {
         return nogc_new!NioVkTexture(device, this, NioTextureDescriptor(
             type: desc_.type,
@@ -443,7 +440,6 @@ public:
             A new $(D NioTexture) on success,
             $(D null) otherwise.
     */
-    override
     NioTexture createView(NioPixelFormat format, NioTextureType type, uint baseLevel = 0, uint baseSlice = 0, uint levels = 1, uint slices = 1) {
         return nogc_new!NioVkTexture(device, this, NioTextureDescriptor(
             type: desc_.type,

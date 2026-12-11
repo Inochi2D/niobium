@@ -24,7 +24,7 @@ public import niobium.depthstencil;
     Once a depth-stencil object is created its state
     is immutable.
 */
-class NioVkDepthStencilState : NioDepthStencilState {
+class NioVkDepthStencilState : NioVkDeviceObject, NioDepthStencilState {
 public:
 @nogc:
 
