@@ -7,6 +7,10 @@ docs/
 *.o
 *.obj
 *.lst
+*.dll
+*.dylib
+*.so
+*.a
 
 out/
 dub.selections.json

@@ -96,15 +96,23 @@ NioResult nio_niolib_write(NioCompiledLibrary library, out ubyte[] buffer) @nogc
     MemoryStream ms = nogc_trynew!MemoryStream(totalBytecodeLength);
     StreamWriter writer = nogc_trynew!StreamWriter(ms);
 
+
     // Write magic bytes.
     writer.writeUTF8(NIOLIB_MAGIC);
     foreach(i; 0..library.count) {
         if (SUCCEEDED(library.getFunction(i, fn))) {
-            writer.writeUTF8(fn.entrypoint[]);
-            writer.writeLE(fn.stage);
-            writer.writeLE(0);    // Padding
-            writer.writeLE(0);    // Padding
-            writer.writeLE(0);    // Padding
+
+            ubyte[64] entrypoint;
+            entrypoint[0..$] = 0; // Null terminate.
+            entrypoint[0..nu_min(fn.entrypoint.length, 64)] = 
+                (cast(ubyte[])fn.entrypoint)[0..nu_min(fn.entrypoint.length, 64)];
+
+
+            cast(void)writer.stream.write(entrypoint);
+            writer.writeLE!ubyte(cast(ubyte)fn.stage);
+            writer.writeLE!ubyte(0);    // Padding
+            writer.writeLE!ubyte(0);    // Padding
+            writer.writeLE!ubyte(0);    // Padding
             writer.writeLE(cast(uint)fn.words.length);
             foreach(word; fn.words)
                 writer.writeLE(word);
